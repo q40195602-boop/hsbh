@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل تفاصيل المكالمات الصادرة والواردة - etisalat by e&</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0b0f19; 
+        }
+        .brand-dark { background-color: #000000; }
+        .brand-red { background-color: #E30613; }
+        .text-brand-red { color: #E30613; }
+        .border-brand-red { border-color: #E30613; }
+        
+        @media print {
+            body { background-color: #fff; color: #000; }
+            .no-print { display: none !important; }
+            .print-shadow { box-shadow: none !important; border: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-200 p-2 sm:p-6">
+
+    <div class="max-w-5xl mx-auto bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-2xl print-shadow">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-center border-b border-slate-800 pb-6 gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-black text-white tracking-wide">سجل تفاصيل المكالمات الصادرة والواردة</h1>
+                <p class="text-xs text-slate-400 mt-1">Customer Activity Report (CAR) - Etisalat Egypt</p>
+            </div>
+            
+            <div class="w-48 rounded-xl overflow-hidden shadow-md border border-slate-800 select-none flex flex-col">
+                <div class="brand-dark text-center py-2.5 px-4">
+                    <span class="text-2xl font-bold text-white font-sans tracking-tight">etisalat</span>
+                </div>
+                <div class="brand-red text-center py-2 flex items-center justify-center gap-1">
+                    <span class="text-[10px] text-white/90 font-medium font-sans italic self-start mt-1">by</span>
+                    <span class="text-xl font-black text-white font-sans tracking-tighter leading-none">e&amp;</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs sm:text-sm mt-6">
+            <div>
+                <span class="text-slate-400 block mb-1">اسم العميل:</span>
+                <span class="font-bold text-white text-base tracking-wide">هايدي</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block mb-1">الفترة الزمنية للسجل:</span>
+                <span class="font-bold text-white">08 مايو 2026 - 15 مايو 2026</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block mb-1">رقم الخط الحالي:</span>
+                <span id="lbl-phone" class="font-black text-brand-red text-lg tracking-wider">01149005740</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+            <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 text-xs block">إجمالي المكالمات</span>
+                <span id="stat-total-count" class="text-lg font-bold text-white">0</span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 text-xs block">مدة المكالمات</span>
+                <span id="stat-total-duration" class="text-sm font-bold text-white block mt-1">00:00:00</span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 text-xs block">إجمالي التكلفة</span>
+                <span id="stat-total-cost" class="text-lg font-bold text-brand-red">0.00 <span class="text-xs text-slate-400 font-normal">ج.م</span></span>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl">
+                <span class="text-slate-400 text-xs block">المكالمات الفائتة</span>
+                <span id="stat-missed-count" class="text-lg font-bold text-amber-500">0</span>
+            </div>
+        </div>
+
+        <div class="mt-4 p-3 bg-slate-950/40 border border-slate-800 rounded-xl">
+            <span class="text-slate-400 text-xs block mb-2">توزيع الاستهلاك حسب الشبكة:</span>
+            <div id="network-bar" class="w-full h-2 bg-slate-950 rounded-full flex overflow-hidden"></div>
+            <div id="network-legend" class="flex flex-wrap gap-4 text-[11px] mt-2 text-slate-400"></div>
+        </div>
+
+        <div class="no-print mt-6 flex flex-col md:flex-row gap-3 justify-between items-center">
+            <div class="relative w-full md:w-80">
+                <input type="text" id="search-input" placeholder="اكتب رقم الهاتف واضغط Enter لتغيير خط العميل..." class="w-full px-4 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg focus:outline-none focus:border-brand-red text-slate-200 placeholder-slate-600 transition-all pl-8">
+                <button onclick="clearSearch()" id="clear-search-btn" class="hidden absolute left-2.5 top-2.5 text-slate-500 hover:text-slate-300 text-xs cursor-pointer">✕</button>
+            </div>
+            
+            <div class="flex flex-wrap gap-1.5 w-full md:w-auto justify-end">
+                <button onclick="setFilter('all')" id="btn-all" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-black transition-all cursor-pointer">الكل</button>
+                <button onclick="setFilter('outgoing')" id="btn-outgoing" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer">صادر</button>
+                <button onclick="setFilter('incoming')" id="btn-incoming" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer">وارد</button>
+                <button onclick="setFilter('missed')" id="btn-missed" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer">فائتة</button>
+                <button onclick="window.print()" class="mr-2 px-3 py-1.5 rounded-md text-xs font-semibold border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800 transition-all flex items-center gap-1 cursor-pointer">
+                     تصدير PDF 📄
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-6 overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-right text-xs sm:text-sm border-collapse">
+                <thead>
+                    <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 font-semibold">
+                        <th class="p-3 text-center w-12">م</th>
+                        <th class="p-3">التاريخ والوقت</th>
+                        <th class="p-3">رقم الطرف الآخر</th>
+                        <th class="p-3 text-center">الاتجاه</th>
+                        <th class="p-3">الشبكة</th>
+                        <th class="p-3 text-center">مدة المكالمة</th>
+                        <th class="p-3 text-left">التكلفة (ج.م)</th>
+                        <th class="p-3 text-center">الحالة</th>
+                        <th class="p-3 text-center">رقم البرج</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body" class="divide-y divide-slate-800/60 text-slate-300">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="no-print flex justify-between items-center mt-4 text-xs text-slate-400 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+            <span id="page-info">عرض 0-0 من أصل 0 سجل</span>
+            <div class="flex gap-1">
+                <button onclick="prevPage()" id="btn-prev" class="px-2 py-1 border border-slate-800 bg-slate-950 text-white rounded hover:bg-slate-800 transition-all disabled:opacity-30 cursor-pointer">السابق</button>
+                <button onclick="nextPage()" id="btn-next" class="px-2 py-1 border border-slate-800 bg-slate-950 text-white rounded hover:bg-slate-800 transition-all disabled:opacity-30 cursor-pointer">التالي</button>
+            </div>
+        </div>
+
+        <div class="mt-8 border-t border-slate-800 pt-4 text-center text-[10px] text-slate-600">
+            جميع الحقوق محفوظة © اتصالات مصر (Etisalat Egypt) من إي آند e& - 2026
+        </div>
+    </div>
+
+    <script>
+        const targetConnectedNumbers = [
+            "01050014235", "01246873943", "01143731933", "01014343122", "01202443646",
+            "01148912105", "01065111376", "01014357437", "01551142031", "01014739138",
+            "0227545511",  "01014357222", "01141025111", "01014357222", "01141025111",
+            "01014357222", "01141024311", "01034918769", "01141025111", "01014348349"
+        ];
+
+        const sampleDirections = [
+            { type: 'outgoing', dir: 'صادر', status: 'متصل' },
+            { type: 'incoming', dir: 'وارد', status: 'متصل' },
+            { type: 'outgoing', dir: 'صادر', status: 'متصل' },
+            { type: 'missed', dir: 'فائتة', status: 'لم يرد' },
+            { type: 'incoming', dir: 'وارد', status: 'متصل' }
+        ];
+
+        let callLogs = [];
+        let filteredData = [];
+        let currentFilter = 'all';
+        let currentPage = 1;
+        const rowsPerPage = 10;
+
+        const networkColors = { 'اتصالات': '#E30613', 'فودافون': '#bd081c', 'أورنج': '#FF6600', 'WE': '#510099', 'أرضي': '#0284c7' };
+
+        function detectNetwork(phone) {
+            if (phone.startsWith('010')) return 'فودافون 010';
+            if (phone.startsWith('011')) return 'اتصالات 011';
+            if (phone.startsWith('012')) return 'أورنج 012';
+            if (phone.startsWith('015')) return 'WE 015';
+            if (phone.startsWith('02')) return 'هاتف أرضي 02';
+            return 'شبكة أخرى';
+        }
+
+        function generateRandomPhone() {
+            let num = "011";
+            for (let i = 0; i < 8; i++) num += Math.floor(Math.random() * 10);
+            return num;
+        }
+
+        function makeCallLogsArray(currentPhone) {
+            const tempLogs = [];
+            
+            const startDate = new Date(2026, 4, 8, 8, 0); 
+            const endDate = new Date(2026, 4, 15, 23, 0); 
+            const totalSpan = endDate.getTime() - startDate.getTime();
+
+            const isTarget = (currentPhone === "01149005740");
+            const loopsCount = isTarget ? targetConnectedNumbers.length : 20;
+
+            for(let index = 0; index < loopsCount; index++) {
+                const phone = isTarget ? targetConnectedNumbers[index] : generateRandomPhone();
+                const dirObj = sampleDirections[index % sampleDirections.length];
+                const netName = detectNetwork(phone);
+                
+                const logTime = new Date(startDate.getTime() + (totalSpan * (index / loopsCount)));
+                
+                let duration = "00:00:00";
+                let cost = "0.00";
+                if (dirObj.type !== 'missed') {
+                    const secs = Math.floor(Math.random() * 320) + 45;
+                    duration = secondsToDuration(secs);
+                    if (dirObj.type === 'outgoing') {
+                        cost = ((secs / 60) * 0.30).toFixed(2);
+                    }
+                }
+
+                tempLogs.push({
+                    id: index + 1,
+                    rawDate: logTime,
+                    phone: phone,
+                    type: dirObj.type,
+                    direction: dirObj.dir,
+                    network: netName,
+                    duration: duration,
+                    cost: cost,
+                    status: dirObj.status,
+                    tower: `ET-CAI-${Math.floor(Math.random() * 700) + 100}`
+                });
+            }
+
+            tempLogs.sort((a, b) => b.rawDate - a.rawDate);
+
+            tempLogs.forEach((log, index) => {
+                log.id = index + 1;
+                const hours = log.rawDate.getHours();
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                const displayHours = (hours % 12 || 12).toString().padStart(2, '0');
+                const displayMinutes = log.rawDate.getMinutes().toString().padStart(2, '0');
+                
+                const monthStr = (log.rawDate.getMonth() + 1).toString().padStart(2, '0');
+                const dayStr = log.rawDate.getDate().toString().padStart(2, '0');
+                
+                log.dateTime = `${log.rawDate.getFullYear()}-${monthStr}-${dayStr} ${ampm} ${displayHours}:${displayMinutes}`;
+            });
+
+            return tempLogs;
+        }
+
+        function handlePhoneSearch() {
+            const inputVal = document.getElementById('search-input').value.trim();
+            const phoneLabel = document.getElementById('lbl-phone');
+            const clearBtn = document.getElementById('clear-search-btn');
+            
+            if(inputVal !== "") {
+                phoneLabel.innerText = inputVal;
+                clearBtn.classList.remove('hidden');
+                callLogs = makeCallLogsArray(inputVal);
+            } else {
+                phoneLabel.innerText = "01149005740"; 
+                clearBtn.classList.add('hidden');
+                callLogs = makeCallLogsArray("01149005740");
+            }
+
+            currentFilter = 'all';
+            currentPage = 1;
+            resetFilterButtons();
+            applyFilterAndRender();
+        }
+
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handlePhoneSearch();
+            }
+        });
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            handlePhoneSearch();
+        }
+
+        function durationToSeconds(durStr) {
+            const parts = durStr.split(':');
+            return (parseInt(parts[0]) * 3600) + (parseInt(parts[1]) * 60) + parseInt(parts[2]);
+        }
+
+        function secondsToDuration(secCount) {
+            const h = Math.floor(secCount / 3600).toString().padStart(2, '0');
+            const m = Math.floor((secCount % 3600) / 60).toString().padStart(2, '0');
+            const s = (secCount % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateStatsAndCharts(data) {
+            document.getElementById('stat-total-count').innerText = data.length + " سجل";
+            let totalSecs = 0, totalCost = 0, missedCount = 0;
+            let netCounts = { 'اتصالات': 0, 'فودافون': 0, 'أورنج': 0, 'WE': 0, 'أرضي': 0 };
+
+            data.forEach(log => {
+                totalSecs += durationToSeconds(log.duration);
+                totalCost += parseFloat(log.cost);
+                if (log.type === 'missed') missedCount++;
+                for (let key in netCounts) { if (log.network.includes(key)) netCounts[key]++; }
+            });
+
+            document.getElementById('stat-total-duration').innerText = secondsToDuration(totalSecs);
+            document.getElementById('stat-total-cost').innerHTML = `${totalCost.toFixed(2)} <span class="text-xs text-slate-500 font-normal">ج.م</span>`;
+            document.getElementById('stat-missed-count').innerText = missedCount;
+
+            const netBar = document.getElementById('network-bar');
+            const netLegend = document.getElementById('network-legend');
+            netBar.innerHTML = ''; netLegend.innerHTML = '';
+            const totalNets = Object.values(netCounts).reduce((a, b) => a + b, 0);
+
+            if (totalNets === 0) {
+                netBar.innerHTML = `<div class="w-full bg-slate-800"></div>`;
+                return;
+            }
+
+            for (let net in netCounts) {
+                const count = netCounts[net];
+                if (count > 0) {
+                    const pct = ((count / totalNets) * 100).toFixed(1);
+                    const color = networkColors[net] || '#64748b';
+                    const segment = document.createElement('div');
+                    segment.style.width = `${pct}%`;
+                    segment.style.backgroundColor = color;
+                    netBar.appendChild(segment);
+
+                    const legendItem = document.createElement('div');
+                    legendItem.className = "flex items-center gap-1";
+                    legendItem.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color}"></span> ${net} (${pct}%)`;
+                    netLegend.appendChild(legendItem);
+                }
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-600 text-sm">لا توجد سجلات تطابق الفلتر الحالي.</td></tr>`;
+                document.getElementById('page-info').innerText = `عرض 0-0 من أصل 0 سجل`;
+                document.getElementById('btn-prev').disabled = true;
+                document.getElementById('btn-next').disabled = true;
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
+            const paginatedData = filteredData.slice(startIndex, endIndex);
+
+            paginatedData.forEach((log, index) => {
+                let directionClass = "text-emerald-400 font-medium";
+                if (log.type === 'outgoing') directionClass = "text-brand-red font-bold";
+                if (log.type === 'missed') directionClass = "text-amber-500 font-medium";
+
+                const rowHTML = `
+                    <tr class="hover:bg-slate-800/40 transition-all border-b border-slate-800/50">
+                        <td class="p-3 text-center text-slate-600 font-mono">${startIndex + index + 1}</td>
+                        <td class="p-3 text-slate-400 font-mono">${log.dateTime}</td>
+                        <td class="p-3 font-semibold text-white tracking-wider font-mono" dir="ltr">${log.phone}</td>
+                        <td class="p-3 text-center ${directionClass}">${log.direction}</td>
+                        <td class="p-3 text-slate-300">${log.network}</td>
+                        <td class="p-3 text-center text-slate-300 font-mono">${log.duration}</td>
+                        <td class="p-3 text-left font-mono font-semibold ${log.type === 'outgoing' ? 'text-white' : 'text-slate-600'}">${log.cost}</td>
+                        <td class="p-3 text-center text-slate-400">${log.status}</td>
+                        <td class="p-3 text-center text-slate-600 font-mono text-[11px]">${log.tower}</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', rowHTML);
+            });
+
+            document.getElementById('page-info').innerText = `عرض ${startIndex + 1}-${endIndex} من أصل ${filteredData.length} سجل`;
+            document.getElementById('btn-prev').disabled = (currentPage === 1);
+            document.getElementById('btn-next').disabled = (endIndex >= filteredData.length);
+        }
+
+        function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+        function nextPage() { if ((currentPage * rowsPerPage) < filteredData.length) { currentPage++; renderTable(); } }
+
+        function setFilter(type) {
+            currentFilter = type;
+            resetFilterButtons();
+            currentPage = 1;
+            applyFilterAndRender();
+        }
+
+        function resetFilterButtons() {
+            const buttons = ['all', 'outgoing', 'incoming', 'missed'];
+            buttons.forEach(b => {
+                const btn = document.getElementById(`btn-${b}`);
+                if (b === currentFilter) {
+                    btn.className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-black transition-all cursor-pointer";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer";
+                }
+            });
+        }
+
+        function applyFilterAndRender() {
+            if (currentFilter !== 'all') {
+                filteredData = callLogs.filter(log => log.type === currentFilter);
+            } else {
+                filteredData = [...callLogs];
+            }
+
+            updateStatsAndCharts(filteredData);
+            renderTable();
+        }
+
+        window.onload = function() {
+            callLogs = makeCallLogsArray("01149005740");
+            filteredData = [...callLogs];
+            updateStatsAndCharts(callLogs);
+            renderTable();
+        };
+    </script>
+</body>
+</html>
